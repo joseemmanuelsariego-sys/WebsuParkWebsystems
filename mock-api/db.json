@@ -11,7 +11,8 @@
       "passCode": "S124",
       "assignedArea": "P-1",
       "assignedSlot": "P-1-01",
-      "status": "active"
+      "status": "active",
+      "renewalStatus": "Pending"
     },
     {
       "id": "V002",
@@ -466,6 +467,20 @@
       "status": "pending",
       "reportedAt": "2026-11-26T11:27:48.881Z",
       "photoName": "conceptual_framework.png"
+    },
+    {
+      "id": "1pI-POzwOVo",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-1-01",
+      "severity": "medium",
+      "description": "wrong area ",
+      "status": "confirmed",
+      "reportedAt": "2026-11-26T13:47:53.904Z",
+      "reviewedAt": "2026-11-26T13:50:38.837Z"
     }
   ],
   "notifications": [
@@ -474,7 +489,8 @@
       "title": "Parking Reminder",
       "message": "Please park in your assigned parking area.",
       "type": "reminder",
-      "status": "unread"
+      "status": "unread",
+      "read": true
     }
   ],
   "yellowPasses": [],

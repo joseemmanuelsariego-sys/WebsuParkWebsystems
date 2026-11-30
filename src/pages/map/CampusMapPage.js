@@ -313,7 +313,7 @@ function CampusMapPage() {
 
           <div className="admin-topbar-title">
             <h2>Campus Map</h2>
-            <p>Western Visayas State University</p>
+            <p>West Visayas State University</p>
           </div>
 
           <button

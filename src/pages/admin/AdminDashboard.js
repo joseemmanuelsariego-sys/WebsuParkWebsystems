@@ -241,7 +241,7 @@ function AdminDashboard() {
 
           <div className="admin-topbar-title">
             <h2>Head Security Dashboard</h2>
-            <p>Western Visayas State University</p>
+            <p>West Visayas State University</p>
           </div>
 
           <button
