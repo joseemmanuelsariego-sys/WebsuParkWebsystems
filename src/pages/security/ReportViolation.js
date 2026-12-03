@@ -1,13 +1,50 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, AlertTriangle, Send } from "lucide-react";
 import api from "../../services/api";
 import {
   getNextViolationId,
   getOffenseClassification,
+  getReportId,
   normalizePlateNumber,
 } from "../../services/violationUtils";
 import "./ReportViolation.css";
+
+const getSlotValue = (slot) =>
+  String(slot?.slotNumber || slot?.id || "").trim();
+
+const normalizeSlotValue = (value) => String(value || "").trim();
+
+const getVehicleAssignedSlot = (vehicle) => {
+  const value = normalizeSlotValue(vehicle?.assignedSlot);
+
+  return /^(none|n\/a|not assigned)$/i.test(value) ? "" : value;
+};
+
+const resolveAssignedSlot = (vehicle, parkingSlots) => {
+  if (!vehicle) return "";
+
+  const vehicleSlot = getVehicleAssignedSlot(vehicle);
+  const matchedSlot = parkingSlots.find((slot) => {
+    const slotValue = getSlotValue(slot);
+    const slotId = normalizeSlotValue(slot.id);
+
+    return (
+      slotValue.toUpperCase() === vehicleSlot.toUpperCase() ||
+      slotId.toUpperCase() === vehicleSlot.toUpperCase()
+    );
+  });
+
+  if (matchedSlot) return getSlotValue(matchedSlot);
+  if (vehicleSlot) return vehicleSlot;
+
+  const assignedSlot = parkingSlots.find(
+    (slot) =>
+      normalizeSlotValue(slot.vehicleId) === normalizeSlotValue(vehicle.id),
+  );
+
+  return assignedSlot ? getSlotValue(assignedSlot) : "";
+};
 
 function ReportViolation() {
   const navigate = useNavigate();
@@ -23,14 +60,17 @@ function ReportViolation() {
   const [vehicles, setVehicles] = useState([]);
   const [parkingSlots, setParkingSlots] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
+  const [slotLoadError, setSlotLoadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setDataLoading(true);
+        setSlotLoadError("");
         const [vehicleResponse, slotResponse] = await Promise.all([
           api.get("/vehicles"),
           api.get("/parkingSlots"),
@@ -47,8 +87,9 @@ function ReportViolation() {
         setParkingSlots(slotResponse.data);
       } catch (error) {
         console.error("Unable to load violation form data:", error);
-        setMessage("Unable to load vehicle and parking information.");
-        setMessageType("error");
+        setSlotLoadError(
+          "Unable to load parking slots. Please refresh the page and try again.",
+        );
       } finally {
         setDataLoading(false);
       }
@@ -69,12 +110,7 @@ function ReportViolation() {
         (item) => normalizePlateNumber(item.plateNumber) === normalizedPlate,
       );
 
-      const assignedSlot = vehicle
-        ? parkingSlots.find((slot) => slot.vehicleId === vehicle.id)
-            ?.slotNumber ||
-          vehicle.assignedSlot ||
-          ""
-        : "";
+      const assignedSlot = resolveAssignedSlot(vehicle, parkingSlots);
 
       setFormData((prev) => ({
         ...prev,
@@ -93,6 +129,9 @@ function ReportViolation() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     try {
       setLoading(true);
@@ -117,28 +156,50 @@ function ReportViolation() {
         return;
       }
 
-      const assignedSlot =
-        parkingSlots.find((slot) => slot.vehicleId === vehicle.id)
-          ?.slotNumber ||
-        vehicle.assignedSlot ||
-        "";
+      const parkingSlotValues = parkingSlots
+        .map(getSlotValue)
+        .filter(Boolean);
 
-      const detectedSlot = formData.detectedSlot.trim().toUpperCase();
-
-      if (!detectedSlot) {
-        setMessage("Please enter the detected parking slot.");
+      if (parkingSlotValues.length === 0) {
+        setMessage(
+          "No parking slots are available. Please contact the administrator.",
+        );
         setMessageType("error");
         return;
       }
 
-      const validSlot = parkingSlots.some(
-        (slot) =>
-          String(slot.slotNumber || "").trim().toUpperCase() === detectedSlot ||
-          String(slot.id || "").trim().toUpperCase() === detectedSlot,
-      );
+      const assignedSlot = normalizeSlotValue(formData.assignedSlot);
+      const detectedSlot = normalizeSlotValue(formData.detectedSlot);
+      const matchesParkingSlot = (value) =>
+        parkingSlotValues.some(
+          (slotValue) => slotValue.toUpperCase() === value.toUpperCase(),
+        );
 
-      if (!validSlot) {
-        setMessage("Detected parking slot not found. Check the slot number.");
+      if (!assignedSlot) {
+        setMessage("Please select the assigned parking slot.");
+        setMessageType("error");
+        return;
+      }
+
+      const assignedIsValid =
+        matchesParkingSlot(assignedSlot) ||
+        assignedSlot.toUpperCase() ===
+          getVehicleAssignedSlot(vehicle).toUpperCase();
+
+      if (!assignedIsValid) {
+        setMessage("Please select a valid assigned parking slot.");
+        setMessageType("error");
+        return;
+      }
+
+      if (!detectedSlot) {
+        setMessage("Please select the detected parking slot.");
+        setMessageType("error");
+        return;
+      }
+
+      if (!matchesParkingSlot(detectedSlot)) {
+        setMessage("Please select a valid detected parking slot.");
         setMessageType("error");
         return;
       }
@@ -149,8 +210,9 @@ function ReportViolation() {
       }
 
       const currentViolations = latestViolationsResponse.data;
+      const reportId = getNextViolationId(currentViolations);
       const violation = {
-        id: getNextViolationId(currentViolations),
+        reportId,
         vehicleId: vehicle.id,
         plateNumber: vehicle.plateNumber,
         driverName: vehicle.driverName,
@@ -163,13 +225,12 @@ function ReportViolation() {
       };
 
       const response = await api.post("/violations", violation);
-      // json-server v1 always assigns its own id, so the saved record is
-      // authoritative even when it differs from the submitted INC-xxx id.
+      // json-server v1 generates the primary key, so only the reportId and
+      // the saved record shape are checked here.
       if (
         !response.data ||
         typeof response.data !== "object" ||
-        response.data.id === undefined ||
-        response.data.id === null
+        getReportId(response.data) !== reportId
       ) {
         throw new Error("Unexpected violation report response.");
       }
@@ -179,13 +240,14 @@ function ReportViolation() {
         savedViolation,
         ...currentViolations,
       ]);
+      const confirmation = `Report ${reportId} submitted and awaiting Admin review.`;
       setMessage(
         offense.isProvisional
-          ? `Report submitted and awaiting Admin review. If confirmed, this would be a ${offense.label.replace(
+          ? `${confirmation} If confirmed, this would be a ${offense.label.replace(
               "Potential ",
               "",
             )}.`
-          : `Report submitted and awaiting Admin review. ${offense.label}; it will not count as a separate offense.`,
+          : `${confirmation} ${offense.label}; it will not count as a separate offense.`,
       );
       setMessageType("success");
 
@@ -201,9 +263,31 @@ function ReportViolation() {
       setMessage("Unable to submit report. Please try again.");
       setMessageType("error");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
+
+  const parkingSlotValues = [
+    ...new Set(parkingSlots.map(getSlotValue).filter(Boolean)),
+  ].sort((left, right) =>
+    left.localeCompare(right, undefined, { numeric: true }),
+  );
+  const assignedSlotOptions = [
+    ...new Set(
+      [...parkingSlotValues, normalizeSlotValue(formData.assignedSlot)].filter(
+        Boolean,
+      ),
+    ),
+  ];
+  const detectedSlotOptions = [
+    ...new Set(
+      [...parkingSlotValues, normalizeSlotValue(formData.detectedSlot)].filter(
+        Boolean,
+      ),
+    ),
+  ];
+  const slotsUnavailable = !dataLoading && parkingSlotValues.length === 0;
 
   return (
     <div className="report-page">
@@ -232,10 +316,11 @@ function ReportViolation() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form aria-label="Report violation form" onSubmit={handleSubmit}>
             <div className="report-field">
-              <label>Vehicle Plate Number</label>
+              <label htmlFor="plateNumber">Vehicle Plate Number</label>
               <input
+                id="plateNumber"
                 name="plateNumber"
                 value={formData.plateNumber}
                 onChange={handleChange}
@@ -245,8 +330,9 @@ function ReportViolation() {
             </div>
 
             <div className="report-field">
-              <label>Violation Type</label>
+              <label htmlFor="violationType">Violation Type</label>
               <select
+                id="violationType"
                 name="violationType"
                 value={formData.violationType}
                 onChange={handleChange}
@@ -262,30 +348,75 @@ function ReportViolation() {
 
             <div className="report-row">
               <div className="report-field">
-                <label>Assigned Parking Slot</label>
-                <input
+                <label htmlFor="assignedSlot">Assigned Parking Slot</label>
+                <select
+                  id="assignedSlot"
                   name="assignedSlot"
                   value={formData.assignedSlot}
-                  placeholder="Example: P-1-01"
-                  readOnly
-                />
+                  onChange={handleChange}
+                  disabled={dataLoading || slotsUnavailable}
+                  required
+                >
+                  <option value="">Select Assigned Parking Slot</option>
+                  {assignedSlotOptions.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+                <small>
+                  Auto-filled from the vehicle assignment. You can correct it if
+                  needed.
+                </small>
               </div>
 
               <div className="report-field">
-                <label>Detected Parking Slot</label>
-                <input
+                <label htmlFor="detectedSlot">Detected Parking Slot</label>
+                <select
+                  id="detectedSlot"
                   name="detectedSlot"
                   value={formData.detectedSlot}
                   onChange={handleChange}
-                  placeholder="Example: P-1-02"
+                  disabled={dataLoading || slotsUnavailable}
                   required
-                />
+                >
+                  <option value="">Select Detected Parking Slot</option>
+                  {detectedSlotOptions.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+                <small>
+                  Select where the vehicle was actually detected. It is not
+                  filled from the assigned slot.
+                </small>
               </div>
             </div>
 
+            {dataLoading && (
+              <div className="report-message" role="status">
+                Loading parking slots...
+              </div>
+            )}
+
+            {!dataLoading && slotLoadError && (
+              <div className="report-message report-message-error" role="alert">
+                {slotLoadError}
+              </div>
+            )}
+
+            {slotsUnavailable && !slotLoadError && (
+              <div className="report-message" role="status">
+                No parking slots are available. Please contact the
+                administrator.
+              </div>
+            )}
+
             <div className="report-field">
-              <label>Description</label>
+              <label htmlFor="description">Description</label>
               <textarea
+                id="description"
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
@@ -307,7 +438,9 @@ function ReportViolation() {
             <button
               type="submit"
               className="submit-report-button"
-              disabled={loading || dataLoading}
+              disabled={
+                loading || dataLoading || slotsUnavailable || Boolean(slotLoadError)
+              }
             >
               <Send size={18} />
               {dataLoading

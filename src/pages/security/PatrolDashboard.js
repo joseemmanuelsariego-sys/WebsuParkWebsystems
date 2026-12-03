@@ -19,6 +19,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../services/authService";
 import api from "../../services/api";
+import { getReportId } from "../../services/violationUtils";
 import logo from "../../assets/logo.png";
 import "./PatrolDashboard.css";
 
@@ -665,7 +666,7 @@ function PatrolDashboard() {
                   <tbody>
                     {displayedViolations.map((violation) => (
                       <tr key={violation.id}>
-                        <td>{violation.id}</td>
+                        <td>{getReportId(violation)}</td>
                         <td>{violation.plateNumber || "N/A"}</td>
                         <td>
                           {violation.violationType ||

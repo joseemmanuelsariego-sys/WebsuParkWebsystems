@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import api from "../../services/api";
+import { getReportId } from "../../services/violationUtils";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import "./AdminDashboard.css";
 
@@ -909,7 +910,7 @@ function AdminDashboard() {
                 <tbody>
                   {violations.slice(0, 5).map((violation) => (
                     <tr key={violation.id}>
-                      <td>{violation.id}</td>
+                      <td>{getReportId(violation)}</td>
                       <td>{violation.plateNumber}</td>
                       <td>
                         {violation.violationType || violation.type || "N/A"}
@@ -961,7 +962,7 @@ function AdminDashboard() {
 
           <footer className="admin-footer">
             <p>WEBSUPARK | Head Security Management System</p>
-            <span>Western Visayas State University</span>
+            <span>West Visayas State University</span>
           </footer>
         </div>
       </main>

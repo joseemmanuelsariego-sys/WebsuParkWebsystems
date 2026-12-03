@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CarFront,
   CheckCircle,
@@ -63,24 +63,6 @@ const getRenewalRequestDetails = (vehicle) => {
   };
 };
 
-const getNextVehicleId = (vehicles) => {
-  const highestSequence = vehicles.reduce((highest, vehicle) => {
-    const match = /^V(\d+)$/i.exec(String(vehicle?.id || "").trim());
-    if (!match) return highest;
-
-    const sequence = Number(match[1]);
-    return Number.isSafeInteger(sequence)
-      ? Math.max(highest, sequence)
-      : highest;
-  }, 0);
-
-  if (highestSequence >= Number.MAX_SAFE_INTEGER) {
-    throw new Error("The vehicle ID sequence is exhausted.");
-  }
-
-  return `V${String(highestSequence + 1).padStart(3, "0")}`;
-};
-
 function VehicleDatabase() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
@@ -90,6 +72,7 @@ function VehicleDatabase() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
+  const saveInProgress = useRef(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState({ type: "", text: "" });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -226,7 +209,7 @@ function VehicleDatabase() {
 
   const handleSave = async (event) => {
     event.preventDefault();
-    if (processing) return;
+    if (saveInProgress.current) return;
     setFormError("");
     setFeedback({ type: "", text: "" });
 
@@ -261,6 +244,7 @@ function VehicleDatabase() {
       return;
     }
 
+    saveInProgress.current = true;
     setProcessing(true);
     try {
       const latestVehiclesResponse = await api.get("/vehicles");
@@ -332,25 +316,24 @@ function VehicleDatabase() {
         });
       } else {
         const newVehicle = {
-          id: getNextVehicleId(latestVehicles),
           ...vehicleData,
           assignedArea: "None",
           assignedSlot: "None",
         };
         const response = await api.post("/vehicles", newVehicle);
 
-        // json-server v1 always assigns its own id, so the saved record is
-        // authoritative even when it differs from the submitted V00x id.
         if (
           !response.data ||
           typeof response.data !== "object" ||
-          response.data.id === undefined ||
-          response.data.id === null
+          !/^V\d{3,}$/.test(String(response.data.id || "")) ||
+          latestVehicles.some(
+            (vehicle) => String(vehicle.id) === String(response.data.id),
+          )
         ) {
           throw new Error("Unexpected vehicle creation response.");
         }
 
-        setVehicles([response.data, ...latestVehicles]);
+        setVehicles([...latestVehicles, response.data]);
         setFeedback({
           type: "success",
           text: `${response.data.plateNumber} was registered successfully.`,
@@ -363,6 +346,7 @@ function VehicleDatabase() {
       console.error("Unable to save vehicle:", saveError);
       setFormError("Unable to save the vehicle record. Please try again.");
     } finally {
+      saveInProgress.current = false;
       setProcessing(false);
     }
   };
@@ -957,8 +941,18 @@ function VehicleDatabase() {
               </button>
             </header>
 
-            <form onSubmit={handleSave}>
+            <form onSubmit={handleSave} aria-labelledby="vehicle-form-title">
               <div className="vehicle-form-grid">
+                {editingVehicle && (
+                  <div className="vehicle-form-field">
+                    <label htmlFor="vehicle-id">Vehicle ID</label>
+                    <input
+                      id="vehicle-id"
+                      value={editingVehicle.id}
+                      readOnly
+                    />
+                  </div>
+                )}
                 <div className="vehicle-form-field">
                   <label htmlFor="vehicle-driver-name">Driver Name *</label>
                   <input

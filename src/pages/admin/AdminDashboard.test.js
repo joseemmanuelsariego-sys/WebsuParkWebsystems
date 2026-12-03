@@ -50,7 +50,8 @@ describe("AdminDashboard renewal requests", () => {
         return Promise.resolve({
           data: [
             {
-              id: "INC-100",
+              id: "bLFjyM7OwQA",
+              reportId: "INC-100",
               plateNumber: "ABC-1234",
               violationType: "Wrong Parking Area",
               severity: "high",
@@ -86,5 +87,7 @@ describe("AdminDashboard renewal requests", () => {
     ).toHaveAttribute("href", "/admin/vehicles");
     expect(screen.queryByText("Severity")).not.toBeInTheDocument();
     expect(screen.queryByText("high")).not.toBeInTheDocument();
+    expect(await screen.findByText("INC-100")).toBeInTheDocument();
+    expect(screen.queryByText("bLFjyM7OwQA")).not.toBeInTheDocument();
   });
 });

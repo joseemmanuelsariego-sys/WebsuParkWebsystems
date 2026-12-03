@@ -1,5 +1,6 @@
 import {
   getNextViolationId,
+  getReportId,
   getIncidentSignature,
   getOffenseClassification,
 } from "./violationUtils";
@@ -17,6 +18,34 @@ describe("violation report IDs", () => {
         { id: "legacy-report-id" },
       ]),
     ).toBe("INC-004");
+  });
+
+  test("uses reportId when the primary key is a generated string", () => {
+    expect(
+      getNextViolationId([
+        { id: "legacy-id", reportId: "INC-014" },
+        { id: "INC-002", reportId: "INC-002" },
+      ]),
+    ).toBe("INC-015");
+  });
+
+  test("handles missing or malformed IDs safely", () => {
+    expect(
+      getNextViolationId([
+        {},
+        { id: null },
+        { id: "INC-not-a-number" },
+        { id: "legacy-id", reportId: "" },
+      ]),
+    ).toBe("INC-001");
+  });
+
+  test("getReportId prefers the sequential report ID and falls back to the primary key", () => {
+    expect(getReportId({ id: "legacy-id", reportId: "INC-007" })).toBe(
+      "INC-007",
+    );
+    expect(getReportId({ id: "INC-003" })).toBe("INC-003");
+    expect(getReportId(null)).toBe("");
   });
 });
 

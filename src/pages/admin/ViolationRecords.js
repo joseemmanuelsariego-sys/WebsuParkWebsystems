@@ -18,6 +18,7 @@ import {
 import api from "../../services/api";
 import {
   getOffenseClassification,
+  getReportId,
   normalizeViolationStatus as normalizedStatus,
 } from "../../services/violationUtils";
 import AdminSidebar from "../../components/admin/AdminSidebar";
@@ -74,7 +75,7 @@ function ViolationRecords() {
       (violation.violationType || violation.type || "")
         .toLowerCase()
         .includes(search) ||
-      (violation.id || "").toLowerCase().includes(search);
+      getReportId(violation).toLowerCase().includes(search);
 
     const status = normalizedStatus(violation.status);
 
@@ -162,8 +163,12 @@ function ViolationRecords() {
     }
 
     const confirmMessage = target
-      ? `Merge report ${selectedViolation.id} into ${target.id}? Both reports and their statuses will be preserved.`
-      : `Remove the merge link from report ${selectedViolation.id}?`;
+      ? `Merge report ${getReportId(selectedViolation)} into ${getReportId(
+          target,
+        )}? Both reports and their statuses will be preserved.`
+      : `Remove the merge link from report ${getReportId(
+          selectedViolation,
+        )}?`;
     if (!window.confirm(confirmMessage)) return;
 
     try {
@@ -193,8 +198,12 @@ function ViolationRecords() {
       setMergeTargetId(String(updatedViolation.duplicateOf || ""));
       setMessage(
         target
-          ? `Report ${updatedViolation.id} was merged into ${target.id}.`
-          : `The merge link for report ${updatedViolation.id} was removed.`,
+          ? `Report ${getReportId(updatedViolation)} was merged into ${getReportId(
+              target,
+            )}.`
+          : `The merge link for report ${getReportId(
+              updatedViolation,
+            )} was removed.`,
       );
     } catch (error) {
       console.error("Error merging violation reports:", error);
@@ -338,7 +347,7 @@ function ViolationRecords() {
                 {filteredViolations.length > 0 ? (
                   filteredViolations.map((violation) => (
                     <tr key={violation.id}>
-                      <td>{violation.id}</td>
+                      <td>{getReportId(violation)}</td>
                       <td>{violation.plateNumber || "N/A"}</td>
                       <td>
                         {violation.violationType || violation.type || "N/A"}
@@ -418,7 +427,7 @@ function ViolationRecords() {
             <div className="violation-modal-header">
               <div>
                 <span>REPORT DETAILS</span>
-                <h2>{selectedViolation.id}</h2>
+                <h2>{getReportId(selectedViolation)}</h2>
               </div>
 
               <button
@@ -532,7 +541,8 @@ function ViolationRecords() {
                     <option value="">No merge</option>
                     {mergeCandidates.map((candidate) => (
                       <option key={candidate.id} value={String(candidate.id)}>
-                        {candidate.id} · {candidate.plateNumber || "Unknown plate"}
+                        {getReportId(candidate)} ·{" "}
+                        {candidate.plateNumber || "Unknown plate"}
                       </option>
                     ))}
                   </select>

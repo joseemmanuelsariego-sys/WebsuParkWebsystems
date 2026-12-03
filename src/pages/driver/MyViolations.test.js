@@ -34,7 +34,8 @@ const vehicles = [
 
 const violations = [
   {
-    id: "INC-200",
+    id: "1JjBHJtvmRA",
+    reportId: "INC-005",
     vehicleId: "V002",
     plateNumber: "XYZ-5678",
     driverName: "Maria Santos",
@@ -42,14 +43,16 @@ const violations = [
     status: "pending",
   },
   {
-    id: "INC-201",
+    id: "puqsNbRwBCE",
+    reportId: "INC-006",
     vehicleId: "V002",
     plateNumber: "XYZ-5678",
     violationType: "Wrong Parking Area",
     status: "confirmed",
   },
   {
-    id: "INC-300",
+    id: "bLFjyM7OwQA",
+    reportId: "INC-012",
     vehicleId: "V001",
     plateNumber: "ABC-1234",
     driverName: "Juan Dela Cruz",
@@ -76,9 +79,10 @@ describe("MyViolations driver filtering", () => {
 
     render(<MyViolations />);
 
-    expect(await screen.findByText("INC-200")).toBeInTheDocument();
-    expect(screen.getByText("INC-201")).toBeInTheDocument();
-    expect(screen.queryByText("INC-300")).not.toBeInTheDocument();
+    expect(await screen.findByText("INC-005")).toBeInTheDocument();
+    expect(screen.getByText("INC-006")).toBeInTheDocument();
+    expect(screen.queryByText("INC-012")).not.toBeInTheDocument();
+    expect(screen.queryByText("1JjBHJtvmRA")).not.toBeInTheDocument();
   });
 
   test("uses the violationType field and styles confirmed records as resolved", async () => {

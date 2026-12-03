@@ -20,7 +20,8 @@ jest.mock("../../services/api", () => ({
 
 const reports = [
   {
-    id: "INC-100",
+    id: "bLFjyM7OwQA",
+    reportId: "INC-100",
     plateNumber: "ABC-1234",
     driverName: "Juan Dela Cruz",
     violationType: "Wrong Parking Area",
@@ -28,11 +29,11 @@ const reports = [
     detectedSlot: "P-1-02",
     severity: "high",
     reportedAt: "2026-11-26T10:00:00.000Z",
-    reviewedAt: "2026-11-26T10:30:00.000Z",
-    status: "confirmed",
+    status: "pending",
   },
   {
-    id: "INC-101",
+    id: "-w3_JGtO-Pk",
+    reportId: "INC-101",
     plateNumber: "ABC1234",
     driverName: "Juan Dela Cruz",
     violationType: "Wrong Parking Area",
@@ -50,7 +51,7 @@ describe("ViolationRecords", () => {
   beforeEach(() => {
     api.get.mockResolvedValue({ data: reports });
     api.patch.mockResolvedValue({
-      data: { ...reports[1], duplicateOf: "INC-100" },
+      data: { ...reports[1], duplicateOf: reports[0].id },
     });
     window.confirm = jest.fn(() => true);
   });
@@ -80,14 +81,17 @@ describe("ViolationRecords", () => {
     fireEvent.click(within(reportRow).getByRole("button", { name: /view/i }));
 
     fireEvent.change(screen.getByLabelText("Primary report"), {
-      target: { value: "INC-100" },
+      target: { value: reports[0].id },
     });
     fireEvent.click(screen.getByRole("button", { name: /save merge/i }));
 
     await waitFor(() => {
-      expect(api.patch).toHaveBeenCalledWith("/violations/INC-101", {
-        duplicateOf: "INC-100",
-      });
+      expect(api.patch).toHaveBeenCalledWith(
+        `/violations/${reports[1].id}`,
+        {
+          duplicateOf: reports[0].id,
+        },
+      );
     });
     expect(window.confirm).toHaveBeenCalledTimes(1);
     expect(
@@ -95,5 +99,41 @@ describe("ViolationRecords", () => {
     ).toBeInTheDocument();
     expect(api.patch.mock.calls[0][1]).not.toHaveProperty("status");
     expect(api.get).toHaveBeenCalledWith("/violations");
+  });
+
+  test("keeps the Report ID when an Admin confirms a violation", async () => {
+    api.patch.mockImplementation(async (_path, data) => ({
+      data: { ...reports[0], ...data },
+    }));
+
+    render(<ViolationRecords />);
+
+    const reportRow = await screen.findByRole("row", { name: /INC-100/ });
+    fireEvent.click(within(reportRow).getByRole("button", { name: /view/i }));
+
+    expect(
+      screen.getByRole("heading", { name: "INC-100" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirm violation/i }),
+    );
+
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith(
+        `/violations/${reports[0].id}`,
+        {
+          status: "confirmed",
+          reviewedAt: expect.any(String),
+        },
+      );
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "INC-100" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(reports[0].id),
+    ).not.toBeInTheDocument();
   });
 });

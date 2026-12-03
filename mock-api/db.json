@@ -12,7 +12,17 @@
       "assignedArea": "P-1",
       "assignedSlot": "P-1-01",
       "status": "active",
-      "renewalStatus": "Pending"
+      "renewalStatus": "Pending",
+      "renewalRequest": {
+        "status": "Pending",
+        "requestedAt": "2026-12-03T08:32:46.555Z",
+        "requestedDetails": {
+          "plateNumber": "ABC-1234",
+          "vehicleType": "Toyota Vios",
+          "color": "White",
+          "renewalNotes": "new pass request"
+        }
+      }
     },
     {
       "id": "V002",
@@ -184,6 +194,19 @@
       "assignedArea": "None",
       "assignedSlot": "None",
       "status": "active"
+    },
+    {
+      "driverName": "Juan Luna",
+      "plateNumber": "IKW 5678",
+      "vehicleType": "Toyota Vios",
+      "color": "black",
+      "passType": "Student",
+      "passNumber": "S 666",
+      "passCode": "S666",
+      "status": "active",
+      "assignedArea": "None",
+      "assignedSlot": "None",
+      "id": "V018"
     }
   ],
   "parkingAreas": [
@@ -432,6 +455,7 @@
   "violations": [
     {
       "id": "INC-001",
+      "reportId": "INC-001",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "violationType": "Wrong Parking Area",
@@ -443,6 +467,7 @@
     },
     {
       "id": "INC-002",
+      "reportId": "INC-002",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -458,6 +483,7 @@
     },
     {
       "id": "INC-003",
+      "reportId": "INC-003",
       "vehicleId": "V008",
       "plateNumber": "STU-7890",
       "driverName": "Christine Lopez",
@@ -473,6 +499,7 @@
     },
     {
       "id": "INC-004",
+      "reportId": "INC-004",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -487,6 +514,7 @@
     },
     {
       "id": "1JjBHJtvmRA",
+      "reportId": "INC-005",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -499,6 +527,7 @@
     },
     {
       "id": "puqsNbRwBCE",
+      "reportId": "INC-006",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -511,6 +540,7 @@
     },
     {
       "id": "5UaHKtMTQGI",
+      "reportId": "INC-007",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -523,6 +553,7 @@
     },
     {
       "id": "2EjYDmXQ8AU",
+      "reportId": "INC-008",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -535,6 +566,7 @@
     },
     {
       "id": "yABNtrrTofM",
+      "reportId": "INC-009",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -547,6 +579,7 @@
     },
     {
       "id": "bbM7aSM0_qY",
+      "reportId": "INC-010",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -559,6 +592,7 @@
     },
     {
       "id": "mEIoT9DO0Yg",
+      "reportId": "INC-011",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -571,6 +605,7 @@
     },
     {
       "id": "bLFjyM7OwQA",
+      "reportId": "INC-012",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -583,6 +618,7 @@
     },
     {
       "id": "NN-JtlsBJvM",
+      "reportId": "INC-013",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -596,6 +632,7 @@
     },
     {
       "id": "FjBTmsuV4_w",
+      "reportId": "INC-014",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -608,6 +645,7 @@
     },
     {
       "id": "-w3_JGtO-Pk",
+      "reportId": "INC-015",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -617,6 +655,20 @@
       "description": "plesee wotk",
       "status": "pending",
       "reportedAt": "2026-12-03T06:03:05.745Z"
+    },
+    {
+      "reportId": "INC-016",
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-1-01",
+      "detectedSlot": "P-12-01",
+      "description": "Wrong area",
+      "status": "confirmed",
+      "reportedAt": "2026-12-03T08:34:34.930Z",
+      "id": "4UOvhTNhz7o",
+      "reviewedAt": "2026-12-03T08:43:33.306Z"
     }
   ],
   "notifications": [
@@ -643,6 +695,19 @@
       "status": "Inside",
       "registeredBy": "Security Personnel",
       "id": "mVGvKe0UJy4"
+    },
+    {
+      "driverName": "Juan Luna",
+      "plateNumber": "IKW 5678",
+      "vehicleType": "toyota vios",
+      "color": "blue",
+      "purpose": "Meeting",
+      "contactNumber": "09999999999",
+      "entryTime": "2026-12-03T08:38:16.376Z",
+      "exitTime": null,
+      "status": "Inside",
+      "registeredBy": "Security Personnel",
+      "id": "8PVwpXkzZvQ"
     }
   ],
   "entranceLogs": [
@@ -669,7 +734,32 @@
       "securityPersonnel": "Security Personnel",
       "source": "Manual Visitor Registration",
       "id": "arn3mKRtW8g"
+    },
+    {
+      "vehicleId": "8PVwpXkzZvQ",
+      "plateNumber": "IKW 5678",
+      "driverName": "Juan Luna",
+      "vehicleType": "toyota vios",
+      "checkpoint": "Main Entrance",
+      "action": "Entry",
+      "timestamp": "2026-12-03T08:38:16.376Z",
+      "securityPersonnel": "Security Personnel",
+      "source": "Manual Visitor Registration",
+      "id": "PRU6OUBjFXk"
+    },
+    {
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "vehicleType": "Toyota Vios",
+      "checkpoint": "Main Entrance",
+      "action": "Exit",
+      "timestamp": "2026-12-03T08:49:26.843Z",
+      "securityPersonnel": "Security Personnel",
+      "source": "Manual",
+      "id": "IketNQfVIkA"
     }
   ],
+  "vehicleIdSequence": 18,
   "$schema": "./node_modules/json-server/schema.json"
 }

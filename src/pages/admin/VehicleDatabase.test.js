@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import VehicleDatabase from "./VehicleDatabase";
 import api from "../../services/api";
 import useAuth from "../../hooks/useAuth";
@@ -108,9 +114,8 @@ describe("VehicleDatabase", () => {
       if (path === "/entranceLogs") return Promise.resolve({ data: entranceLogs });
       return Promise.reject(new Error(`Unexpected API path: ${path}`));
     });
-    // json-server v1 replaces the submitted V00x id with its own id.
     api.post.mockImplementation(async (_path, data) => ({
-      data: { ...data, id: "serverGeneratedVehicleId" },
+      data: { ...data, id: "V002" },
     }));
     api.patch.mockImplementation(async (path, data) => {
       if (path.startsWith("/parkingSlots/")) {
@@ -130,7 +135,31 @@ describe("VehicleDatabase", () => {
     jest.restoreAllMocks();
   });
 
-  test("creates a vehicle with the next ID and an unassigned parking slot", async () => {
+  test("uses the server-assigned vehicle ID and an unassigned parking slot", async () => {
+    const vehicleRecords = [
+      ...vehicles,
+      {
+        id: "V003",
+        plateNumber: "XYZ-7890",
+        driverName: "Taylor Green",
+        vehicleType: "Honda Civic",
+        color: "Silver",
+        passType: "Student",
+        passNumber: "S128",
+        passCode: "S128",
+        status: "active",
+      },
+    ];
+    api.get.mockImplementation((path) => {
+      if (path === "/vehicles") return Promise.resolve({ data: vehicleRecords });
+      if (path === "/parkingSlots") return Promise.resolve({ data: parkingSlots });
+      if (path === "/violations") return Promise.resolve({ data: violations });
+      if (path === "/entranceLogs") return Promise.resolve({ data: entranceLogs });
+      return Promise.reject(new Error(`Unexpected API path: ${path}`));
+    });
+    api.post.mockImplementation(async (_path, data) => ({
+      data: { ...data, id: "V004" },
+    }));
     render(<VehicleDatabase />);
 
     await screen.findByText("V001");
@@ -142,7 +171,6 @@ describe("VehicleDatabase", () => {
       expect(api.post).toHaveBeenCalledWith(
         "/vehicles",
         expect.objectContaining({
-          id: "V002",
           plateNumber: "EFG-5678",
           driverName: "Alex Rivera",
           passType: "Employee",
@@ -153,7 +181,35 @@ describe("VehicleDatabase", () => {
         }),
       );
     });
+    expect(api.post.mock.calls[0][1]).not.toHaveProperty("id");
     expect(await screen.findByText("EFG-5678")).toBeInTheDocument();
+    const vehicleRows = screen.getAllByRole("row");
+    expect(within(vehicleRows[1]).getByText("V001")).toBeInTheDocument();
+    expect(within(vehicleRows[2]).getByText("V003")).toBeInTheDocument();
+    expect(within(vehicleRows[3]).getByText("V004")).toBeInTheDocument();
+    expect(within(vehicleRows[3]).getByText("EFG-5678")).toBeInTheDocument();
+  });
+
+  test("ignores repeated submits while vehicle creation is pending", async () => {
+    let finishCreate;
+    api.post.mockImplementation(
+      (_path, data) =>
+        new Promise((resolve) => {
+          finishCreate = () => resolve({ data: { ...data, id: "V002" } });
+        }),
+    );
+    render(<VehicleDatabase />);
+
+    await screen.findByText("V001");
+    fireEvent.click(screen.getByRole("button", { name: "Add Vehicle" }));
+    fillVehicleForm();
+    const form = screen.getByRole("form", { name: "Register Vehicle" });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    finishCreate();
+    expect(await screen.findByText("V002")).toBeInTheDocument();
   });
 
   test("rejects duplicate plate numbers and pass codes", async () => {
@@ -234,6 +290,8 @@ describe("VehicleDatabase", () => {
 
     await screen.findByText("V001");
     fireEvent.click(screen.getByRole("button", { name: "Edit ABC-1234" }));
+    expect(screen.getByLabelText("Vehicle ID")).toHaveValue("V001");
+    expect(screen.getByLabelText("Vehicle ID")).toHaveAttribute("readonly");
     fireEvent.change(screen.getByLabelText(/Color/), {
       target: { value: "Green" },
     });

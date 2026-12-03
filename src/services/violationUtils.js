@@ -6,19 +6,26 @@ export const normalizePlateNumber = (plateNumber) =>
     .replace(/[\s-]/g, "")
     .toUpperCase();
 
+// reportId is the user-facing sequential ID. Legacy records without it fall
+// back to their primary key so older data stays readable.
+export const getReportId = (violation) =>
+  String(violation?.reportId || violation?.id || "").trim();
+
 export const getNextViolationId = (violations) => {
   if (!Array.isArray(violations)) {
     throw new TypeError("Violation records must be an array.");
   }
 
   const highestSequence = violations.reduce((highest, violation) => {
-    const match = /^INC-(\d+)$/i.exec(String(violation?.id || "").trim());
-    if (!match) return highest;
+    return [violation?.reportId, violation?.id].reduce((current, value) => {
+      const match = /^INC-(\d+)$/i.exec(String(value || "").trim());
+      if (!match) return current;
 
-    const sequence = Number(match[1]);
-    return Number.isSafeInteger(sequence)
-      ? Math.max(highest, sequence)
-      : highest;
+      const sequence = Number(match[1]);
+      return Number.isSafeInteger(sequence)
+        ? Math.max(current, sequence)
+        : current;
+    }, highest);
   }, 0);
 
   if (highestSequence >= Number.MAX_SAFE_INTEGER) {

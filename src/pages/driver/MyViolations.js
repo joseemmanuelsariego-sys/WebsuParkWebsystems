@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
 import {
+  getReportId,
   normalizePlateNumber,
   normalizeViolationStatus,
 } from "../../services/violationUtils";
@@ -231,7 +232,7 @@ function MyViolations() {
                     </div>
 
                     <div className="violation-type-info">
-                      <span>{violation.id}</span>
+                      <span>{getReportId(violation)}</span>
                       <h3>
                         {violation.violationType ||
                           violation.type ||
