@@ -2,6 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, AlertTriangle, Send } from "lucide-react";
 import api from "../../services/api";
+import {
+  getNextViolationId,
+  getOffenseClassification,
+  normalizePlateNumber,
+} from "../../services/violationUtils";
 import "./ReportViolation.css";
 
 function ReportViolation() {
@@ -12,27 +17,40 @@ function ReportViolation() {
     violationType: "Wrong Parking Area",
     assignedSlot: "",
     detectedSlot: "",
-    severity: "Medium",
     description: "",
   });
 
   const [vehicles, setVehicles] = useState([]);
   const [parkingSlots, setParkingSlots] = useState([]);
+  const [dataLoading, setDataLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setDataLoading(true);
         const [vehicleResponse, slotResponse] = await Promise.all([
           api.get("/vehicles"),
           api.get("/parkingSlots"),
         ]);
 
+        if (
+          !Array.isArray(vehicleResponse.data) ||
+          !Array.isArray(slotResponse.data)
+        ) {
+          throw new Error("Unexpected report data response.");
+        }
+
         setVehicles(vehicleResponse.data);
         setParkingSlots(slotResponse.data);
       } catch (error) {
+        console.error("Unable to load violation form data:", error);
         setMessage("Unable to load vehicle and parking information.");
+        setMessageType("error");
+      } finally {
+        setDataLoading(false);
       }
     };
 
@@ -41,14 +59,14 @@ function ReportViolation() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setMessage("");
+    setMessageType("");
 
     if (name === "plateNumber") {
-      const normalizedPlate = value.replace(/\s+/g, "").toUpperCase();
+      const normalizedPlate = normalizePlateNumber(value);
 
       const vehicle = vehicles.find(
-        (item) =>
-          item.plateNumber.replace(/\s+/g, "").toUpperCase() ===
-          normalizedPlate,
+        (item) => normalizePlateNumber(item.plateNumber) === normalizedPlate,
       );
 
       const assignedSlot = vehicle
@@ -79,19 +97,23 @@ function ReportViolation() {
     try {
       setLoading(true);
       setMessage("");
+      setMessageType("");
 
-      const normalizedPlate = formData.plateNumber
-        .replace(/\s+/g, "")
-        .toUpperCase();
+      if (dataLoading) {
+        setMessage("Vehicle and violation information is still loading.");
+        setMessageType("error");
+        return;
+      }
+
+      const normalizedPlate = normalizePlateNumber(formData.plateNumber);
 
       const vehicle = vehicles.find(
-        (item) =>
-          item.plateNumber.replace(/\s+/g, "").toUpperCase() ===
-          normalizedPlate,
+        (item) => normalizePlateNumber(item.plateNumber) === normalizedPlate,
       );
 
       if (!vehicle) {
         setMessage("Vehicle not found. Please verify the plate number.");
+        setMessageType("error");
         return;
       }
 
@@ -105,49 +127,79 @@ function ReportViolation() {
 
       if (!detectedSlot) {
         setMessage("Please enter the detected parking slot.");
+        setMessageType("error");
         return;
       }
 
       const validSlot = parkingSlots.some(
         (slot) =>
-          slot.slotNumber?.toUpperCase() === detectedSlot ||
-          slot.id?.toUpperCase() === detectedSlot,
+          String(slot.slotNumber || "").trim().toUpperCase() === detectedSlot ||
+          String(slot.id || "").trim().toUpperCase() === detectedSlot,
       );
 
       if (!validSlot) {
         setMessage("Detected parking slot not found. Check the slot number.");
+        setMessageType("error");
         return;
       }
 
-      await api.post("/violations", {
-        id: `INC-${Date.now()}`,
+      const latestViolationsResponse = await api.get("/violations");
+      if (!Array.isArray(latestViolationsResponse.data)) {
+        throw new Error("Unexpected violation list response.");
+      }
+
+      const currentViolations = latestViolationsResponse.data;
+      const violation = {
+        id: getNextViolationId(currentViolations),
         vehicleId: vehicle.id,
         plateNumber: vehicle.plateNumber,
         driverName: vehicle.driverName,
         violationType: formData.violationType,
         assignedSlot,
         detectedSlot,
-        severity: formData.severity.toLowerCase(),
         description: formData.description,
         status: "pending",
         reportedAt: new Date().toISOString(),
-      });
+      };
 
-      setMessage("Violation report submitted successfully!");
+      const response = await api.post("/violations", violation);
+      // json-server v1 always assigns its own id, so the saved record is
+      // authoritative even when it differs from the submitted INC-xxx id.
+      if (
+        !response.data ||
+        typeof response.data !== "object" ||
+        response.data.id === undefined ||
+        response.data.id === null
+      ) {
+        throw new Error("Unexpected violation report response.");
+      }
+
+      const savedViolation = response.data;
+      const offense = getOffenseClassification(savedViolation, [
+        savedViolation,
+        ...currentViolations,
+      ]);
+      setMessage(
+        offense.isProvisional
+          ? `Report submitted and awaiting Admin review. If confirmed, this would be a ${offense.label.replace(
+              "Potential ",
+              "",
+            )}.`
+          : `Report submitted and awaiting Admin review. ${offense.label}; it will not count as a separate offense.`,
+      );
+      setMessageType("success");
 
       setFormData({
         plateNumber: "",
         violationType: "Wrong Parking Area",
         assignedSlot: "",
         detectedSlot: "",
-        severity: "Medium",
         description: "",
       });
-
-      e.target.reset();
     } catch (error) {
       console.error("Unable to submit violation:", error);
       setMessage("Unable to submit report. Please try again.");
+      setMessageType("error");
     } finally {
       setLoading(false);
     }
@@ -232,19 +284,6 @@ function ReportViolation() {
             </div>
 
             <div className="report-field">
-              <label>Violation Severity</label>
-              <select
-                name="severity"
-                value={formData.severity}
-                onChange={handleChange}
-              >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-              </select>
-            </div>
-
-            <div className="report-field">
               <label>Description</label>
               <textarea
                 name="description"
@@ -256,15 +295,26 @@ function ReportViolation() {
               />
             </div>
 
-            {message && <div className="report-message">{message}</div>}
+            {message && (
+              <div
+                className={`report-message report-message-${messageType}`}
+                role={messageType === "error" ? "alert" : "status"}
+              >
+                {message}
+              </div>
+            )}
 
             <button
               type="submit"
               className="submit-report-button"
-              disabled={loading}
+              disabled={loading || dataLoading}
             >
               <Send size={18} />
-              {loading ? "Submitting..." : "Submit Violation Report"}
+              {dataLoading
+                ? "Loading report data..."
+                : loading
+                  ? "Submitting..."
+                  : "Submit Violation Report"}
             </button>
           </form>
         </section>

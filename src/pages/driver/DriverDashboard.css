@@ -7,13 +7,28 @@
 
 /* Sidebar */
 .driver-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
   width: 255px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #173d58;
   color: white;
   display: flex;
   flex-direction: column;
   padding: 25px 17px;
+  flex-shrink: 0;
+}
+
+.driver-brand,
+.sidebar-label,
+.driver-nav,
+.sidebar-bottom {
   flex-shrink: 0;
 }
 
@@ -27,11 +42,19 @@
 .brand-icon {
   width: 43px;
   height: 43px;
-  background: #45a8d0;
+  padding: 3px;
+  background: #fff;
   border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.brand-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .driver-brand h2 {
@@ -130,6 +153,7 @@
 .driver-main {
   flex: 1;
   min-width: 0;
+  margin-left: 255px;
 }
 
 .driver-header {
@@ -546,16 +570,17 @@
 
 @media (max-width: 767px) {
   .driver-sidebar {
-    position: fixed;
     z-index: 1000;
     left: -270px;
-    top: 0;
-    height: 100vh;
     transition: left 0.25s ease;
   }
 
   .driver-sidebar.open {
     left: 0;
+  }
+
+  .driver-main {
+    margin-left: 0;
   }
 
   .driver-header {

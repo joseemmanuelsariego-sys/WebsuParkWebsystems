@@ -9,7 +9,8 @@ import {
   ShieldCheck,
   ParkingCircle,
 } from "lucide-react";
-import { loginUser } from "../../services/authService";
+import { loginUser, logoutUser } from "../../services/authService";
+import logo from "../../assets/logo.png";
 import "./Login.css";
 
 function Login() {
@@ -31,6 +32,9 @@ function Login() {
       const user = await loginUser(email, password);
 
       if (user.role !== role) {
+        await logoutUser().catch((logoutError) => {
+          console.error("Unable to clear mismatched session:", logoutError);
+        });
         setError("The selected role does not match your registered account.");
         setLoading(false);
         return;
@@ -55,7 +59,7 @@ function Login() {
       <div className="login-container">
         <div className="login-brand">
           <div className="brand-logo">
-            <CarFront size={38} />
+            <img src={logo} alt="" />
           </div>
 
           <h1>WEBSUPARK</h1>

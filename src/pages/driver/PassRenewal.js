@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
   RefreshCw,
@@ -9,48 +9,179 @@ import {
   Send,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
 import "./PassRenewal.css";
 
 function PassRenewal() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const [vehicle, setVehicle] = useState(null);
+  const [vehicles, setVehicles] = useState([]);
+  const [formData, setFormData] = useState({
+    plateNumber: "",
+    vehicleType: "",
+    color: "",
+    renewalNotes: "",
+  });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const fetchVehicle = async () => {
-      try {
-        const response = await api.get("/vehicles");
-        setVehicle(response.data[0] || null);
-      } catch (err) {
-        console.error("Unable to load vehicle:", err);
-        setError("Unable to load your vehicle information.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchVehicle = useCallback(async () => {
+    if (authLoading) return;
 
-    fetchVehicle();
-  }, []);
-
-  const requestRenewal = async () => {
-    if (!vehicle) return;
-
-    setSubmitting(true);
+    setLoading(true);
+    setVehicle(null);
+    setVehicles([]);
+    setFormData({
+      plateNumber: "",
+      vehicleType: "",
+      color: "",
+      renewalNotes: "",
+    });
     setMessage("");
     setError("");
 
+    if (
+      !user ||
+      user.role !== "driver" ||
+      typeof user.name !== "string" ||
+      !user.name.trim()
+    ) {
+      setError("Sign in with a driver account to view renewal information.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      const response = await api.patch(`/vehicles/${vehicle.id}`, {
-        renewalStatus: "Pending",
+      const response = await api.get("/vehicles");
+      if (!Array.isArray(response.data)) {
+        throw new Error("Unexpected vehicle response.");
+      }
+
+      const matches = response.data.filter(
+        (record) =>
+          typeof record.driverName === "string" &&
+          record.driverName.trim() === user.name.trim(),
+      );
+
+      setVehicles(response.data);
+      if (matches.length > 1) {
+        setError(
+          "Multiple vehicle records match your profile. Please contact an administrator.",
+        );
+        return;
+      }
+
+      const matchedVehicle = matches[0] || null;
+      setVehicle(matchedVehicle);
+      const requestDetails =
+        matchedVehicle?.renewalStatus === "Pending"
+          ? matchedVehicle.renewalRequest?.requestedDetails
+          : null;
+      setFormData({
+        plateNumber:
+          requestDetails?.plateNumber || matchedVehicle?.plateNumber || "",
+        vehicleType:
+          requestDetails?.vehicleType || matchedVehicle?.vehicleType || "",
+        color: requestDetails?.color || matchedVehicle?.color || "",
+        renewalNotes:
+          typeof requestDetails?.renewalNotes === "string"
+            ? requestDetails.renewalNotes
+            : matchedVehicle?.renewalNotes || "",
       });
+    } catch (err) {
+      console.error("Unable to load vehicle:", err);
+      setError("Unable to load your vehicle information.");
+    } finally {
+      setLoading(false);
+    }
+  }, [authLoading, user]);
+
+  useEffect(() => {
+    fetchVehicle();
+  }, [fetchVehicle]);
+
+  const actionInProgress = submitting;
+
+  const updateFormField = (field, value) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+    setError("");
+    setMessage("");
+  };
+
+  const submitRenewal = async (event) => {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+
+    const updatedFields = {
+      plateNumber: formData.plateNumber.trim().toUpperCase(),
+      vehicleType: formData.vehicleType.trim(),
+      color: formData.color.trim(),
+      renewalNotes: formData.renewalNotes.trim(),
+    };
+
+    if (
+      !updatedFields.plateNumber ||
+      !updatedFields.vehicleType ||
+      !updatedFields.color
+    ) {
+      setError("Plate number, vehicle model, and color are required.");
+      return;
+    }
+
+    if (updatedFields.renewalNotes.length > 500) {
+      setError("Renewal notes must be 500 characters or fewer.");
+      return;
+    }
+
+    const normalizedPlate = updatedFields.plateNumber.replace(/[\s-]/g, "");
+    const duplicatePlate = vehicles.some(
+      (record) =>
+        String(record.id) !== String(vehicle.id) &&
+        typeof record.plateNumber === "string" &&
+        record.plateNumber.replace(/[\s-]/g, "").toUpperCase() ===
+          normalizedPlate,
+    );
+
+    if (duplicatePlate) {
+      setError("That plate number is already registered.");
+      return;
+    }
+
+    if (vehicle.renewalStatus === "Pending") return;
+    if (
+      !window.confirm(
+        "Submit your renewal request for administrator review?",
+      )
+    ) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await api.patch(
+        `/vehicles/${encodeURIComponent(vehicle.id)}`,
+        {
+          renewalStatus: "Pending",
+          renewalRequest: {
+            status: "Pending",
+            requestedAt: new Date().toISOString(),
+            requestedDetails: updatedFields,
+          },
+        },
+      );
+      if (!response.data || String(response.data.id) !== String(vehicle.id)) {
+        throw new Error("Unexpected vehicle update response.");
+      }
 
       setVehicle(response.data);
-      setMessage("Your pass renewal request has been submitted.");
+      setFormData(updatedFields);
+      setMessage("Your renewal request has been submitted for review.");
     } catch (err) {
       console.error("Unable to submit renewal:", err);
       setError("Unable to submit your renewal request. Please try again.");
@@ -81,7 +212,7 @@ function PassRenewal() {
           </div>
         </div>
 
-        {loading ? (
+        {loading || authLoading ? (
           <div className="renewal-message">Loading vehicle information...</div>
         ) : error && !vehicle ? (
           <div className="renewal-error">
@@ -133,9 +264,93 @@ function PassRenewal() {
                 </div>
                 <div>
                   <h2>Renewal Request</h2>
-                  <p>Submit your request for parking pass renewal.</p>
+                      <p>
+                        Submit your updated vehicle details for an administrator to
+                        review.
+                      </p>
                 </div>
               </div>
+
+              <form className="renewal-details-form" onSubmit={submitRenewal}>
+                <div className="renewal-vehicle-fields">
+                  <label className="renewal-form-field">
+                    Plate Number
+                    <input
+                      type="text"
+                      value={formData.plateNumber}
+                      onChange={(event) =>
+                        updateFormField("plateNumber", event.target.value)
+                      }
+                      required
+                      disabled={
+                        actionInProgress || vehicle.renewalStatus === "Pending"
+                      }
+                    />
+                  </label>
+
+                  <label className="renewal-form-field">
+                    Vehicle Model
+                    <input
+                      type="text"
+                      value={formData.vehicleType}
+                      onChange={(event) =>
+                        updateFormField("vehicleType", event.target.value)
+                      }
+                      required
+                      disabled={
+                        actionInProgress || vehicle.renewalStatus === "Pending"
+                      }
+                    />
+                  </label>
+
+                  <label className="renewal-form-field">
+                    Vehicle Color
+                    <input
+                      type="text"
+                      value={formData.color}
+                      onChange={(event) =>
+                        updateFormField("color", event.target.value)
+                      }
+                      required
+                      disabled={
+                        actionInProgress || vehicle.renewalStatus === "Pending"
+                      }
+                    />
+                  </label>
+                </div>
+
+                <label htmlFor="renewalNotes">Renewal notes (optional)</label>
+                <textarea
+                  id="renewalNotes"
+                  value={formData.renewalNotes}
+                  onChange={(event) => {
+                    updateFormField("renewalNotes", event.target.value);
+                  }}
+                  maxLength={500}
+                  rows={4}
+                  placeholder="Add any details for the administrator reviewing your request."
+                  disabled={
+                    actionInProgress || vehicle.renewalStatus === "Pending"
+                  }
+                />
+                <div className="renewal-notes-footer">
+                  <span>{formData.renewalNotes.length}/500 characters</span>
+                </div>
+                <button
+                  type="submit"
+                  className="renewal-submit"
+                  disabled={
+                    actionInProgress || vehicle.renewalStatus === "Pending"
+                  }
+                >
+                  <Send size={17} />
+                  {submitting
+                    ? "Submitting..."
+                    : vehicle.renewalStatus === "Pending"
+                      ? "Request Already Submitted"
+                      : "Submit Renewal Request"}
+                </button>
+              </form>
 
               <div className="renewal-status">
                 {vehicle.renewalStatus === "Pending" ? (
@@ -145,6 +360,27 @@ function PassRenewal() {
                       <strong>Request Pending</strong>
                       <p>
                         Your renewal request is awaiting administrator review.
+                      </p>
+                    </div>
+                  </>
+                ) : vehicle.renewalStatus === "Approved" ? (
+                  <>
+                    <CheckCircle size={20} />
+                    <div>
+                      <strong>Renewal Approved</strong>
+                      <p>
+                        Your updated pass details are now available above.
+                      </p>
+                    </div>
+                  </>
+                ) : vehicle.renewalStatus === "Rejected" ? (
+                  <>
+                    <AlertCircle size={20} />
+                    <div>
+                      <strong>Request Rejected</strong>
+                      <p>
+                        Your request was not approved. You can update the
+                        details and submit another request.
                       </p>
                     </div>
                   </>
@@ -160,31 +396,19 @@ function PassRenewal() {
               </div>
 
               {message && (
-                <div className="renewal-success">
+                <div className="renewal-success" role="status">
                   <CheckCircle size={18} />
                   {message}
                 </div>
               )}
 
               {error && (
-                <div className="renewal-error">
+                <div className="renewal-error" role="alert">
                   <AlertCircle size={18} />
                   {error}
                 </div>
               )}
 
-              <button
-                className="renewal-submit"
-                onClick={requestRenewal}
-                disabled={submitting || vehicle.renewalStatus === "Pending"}
-              >
-                <Send size={17} />
-                {submitting
-                  ? "Submitting..."
-                  : vehicle.renewalStatus === "Pending"
-                    ? "Request Already Submitted"
-                    : "Submit Renewal Request"}
-              </button>
             </section>
           </>
         )}

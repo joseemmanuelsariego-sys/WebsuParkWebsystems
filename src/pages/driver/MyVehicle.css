@@ -153,6 +153,13 @@
   margin-bottom: 17px;
 }
 
+.vehicle-section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .vehicle-section-heading h2 {
   font-size: 18px;
 }
@@ -199,6 +206,113 @@
 .vehicle-info-card strong {
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.vehicle-edit-button,
+.vehicle-save-button,
+.vehicle-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vehicle-edit-button {
+  border-color: #dce6ee;
+  background: white;
+  color: #2878a5;
+}
+
+.vehicle-edit-button:hover {
+  background: #edf5fa;
+}
+
+.vehicle-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vehicle-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e7edf2;
+  border-radius: 10px;
+  background: white;
+  color: #8293a2;
+  font-size: 10px;
+}
+
+.vehicle-edit-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #dce6ee;
+  border-radius: 6px;
+  color: #173d58;
+  font-size: 13px;
+}
+
+.vehicle-edit-field input:focus {
+  outline: 2px solid #b8dcec;
+  border-color: #2878a5;
+}
+
+.vehicle-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.vehicle-save-button {
+  background: #2878a5;
+  color: white;
+}
+
+.vehicle-save-button:hover {
+  background: #173d58;
+}
+
+.vehicle-cancel-button {
+  border-color: #dce6ee;
+  background: white;
+  color: #526a7c;
+}
+
+.vehicle-save-button:disabled,
+.vehicle-cancel-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vehicle-success,
+.vehicle-form-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.vehicle-success {
+  background: #e8f7ee;
+  color: #23804d;
+}
+
+.vehicle-form-error {
+  margin-bottom: 0;
+  background: #fdecec;
+  color: #bd3333;
 }
 
 /* Parking pass */
@@ -433,6 +547,21 @@
 
   .vehicle-info-grid {
     grid-template-columns: 1fr;
+  }
+
+  .vehicle-section-heading-row {
+    align-items: flex-start;
+  }
+
+  .vehicle-edit-button,
+  .vehicle-save-button,
+  .vehicle-cancel-button {
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
+  .vehicle-edit-actions {
+    flex-wrap: wrap;
   }
 
   .vehicle-assignment-card {

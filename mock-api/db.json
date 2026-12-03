@@ -7,8 +7,8 @@
       "vehicleType": "Toyota Vios",
       "color": "White",
       "passType": "Student",
-      "passNumber": "S124",
-      "passCode": "S124",
+      "passNumber": "S127",
+      "passCode": "S127",
       "assignedArea": "P-1",
       "assignedSlot": "P-1-01",
       "status": "active",
@@ -97,13 +97,15 @@
       "plateNumber": "STU-7890",
       "driverName": "Christine Lopez",
       "vehicleType": "Suzuki Ertiga",
-      "color": "Silver",
+      "color": "Gold",
       "passType": "Employee",
       "passNumber": "E126",
       "passCode": "E126",
       "assignedArea": "P-10",
       "assignedSlot": "P-10-01",
-      "status": "active"
+      "status": "active",
+      "renewalNotes": "updated color of the car",
+      "renewalStatus": "Pending"
     },
     {
       "id": "V009",
@@ -440,7 +442,7 @@
       "reviewedAt": "2026-11-26T12:00:08.867Z"
     },
     {
-      "id": "B9HDnaxE9ZA",
+      "id": "INC-002",
       "vehicleId": "V001",
       "plateNumber": "ABC-1234",
       "driverName": "Juan Dela Cruz",
@@ -455,7 +457,7 @@
       "reviewedAt": "2026-11-26T12:00:15.882Z"
     },
     {
-      "id": "M_2M0DkXuLw",
+      "id": "INC-003",
       "vehicleId": "V008",
       "plateNumber": "STU-7890",
       "driverName": "Christine Lopez",
@@ -464,12 +466,13 @@
       "detectedSlot": "P-10-01",
       "severity": "high",
       "description": "idkk",
-      "status": "pending",
+      "status": "confirmed",
       "reportedAt": "2026-11-26T11:27:48.881Z",
-      "photoName": "conceptual_framework.png"
+      "photoName": "conceptual_framework.png",
+      "reviewedAt": "2026-11-30T08:24:45.614Z"
     },
     {
-      "id": "1pI-POzwOVo",
+      "id": "INC-004",
       "vehicleId": "V002",
       "plateNumber": "XYZ-5678",
       "driverName": "Maria Santos",
@@ -481,6 +484,139 @@
       "status": "confirmed",
       "reportedAt": "2026-11-26T13:47:53.904Z",
       "reviewedAt": "2026-11-26T13:50:38.837Z"
+    },
+    {
+      "id": "1JjBHJtvmRA",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-3-01",
+      "description": "WRONG AREA\n",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:04:33.779Z"
+    },
+    {
+      "id": "puqsNbRwBCE",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA\n",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:04:51.885Z"
+    },
+    {
+      "id": "5UaHKtMTQGI",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA\n",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:04:54.467Z"
+    },
+    {
+      "id": "2EjYDmXQ8AU",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA\n",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:06:46.150Z"
+    },
+    {
+      "id": "yABNtrrTofM",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA\n",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:07:40.014Z"
+    },
+    {
+      "id": "bbM7aSM0_qY",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:07:50.768Z"
+    },
+    {
+      "id": "mEIoT9DO0Yg",
+      "vehicleId": "V002",
+      "plateNumber": "XYZ-5678",
+      "driverName": "Maria Santos",
+      "violationType": "Blocking Access",
+      "assignedSlot": "P-2-01",
+      "detectedSlot": "P-2-01",
+      "description": "WRONG AREA",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:08:04.254Z"
+    },
+    {
+      "id": "bLFjyM7OwQA",
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-1-01",
+      "detectedSlot": "P-1-01",
+      "description": "dhajojfeoahha",
+      "status": "pending",
+      "reportedAt": "2026-12-02T08:19:34.591Z"
+    },
+    {
+      "id": "NN-JtlsBJvM",
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-1-01",
+      "detectedSlot": "P-10-01",
+      "description": "ashfshlfh",
+      "status": "rejected",
+      "reportedAt": "2026-12-03T05:56:06.136Z",
+      "reviewedAt": "2026-12-03T05:59:30.188Z"
+    },
+    {
+      "id": "FjBTmsuV4_w",
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-1-01",
+      "detectedSlot": "P-1-01",
+      "description": "ashfshlfh",
+      "status": "pending",
+      "reportedAt": "2026-12-03T05:56:18.524Z"
+    },
+    {
+      "id": "-w3_JGtO-Pk",
+      "vehicleId": "V001",
+      "plateNumber": "ABC-1234",
+      "driverName": "Juan Dela Cruz",
+      "violationType": "Wrong Parking Area",
+      "assignedSlot": "P-1-01",
+      "detectedSlot": "P-10-01",
+      "description": "plesee wotk",
+      "status": "pending",
+      "reportedAt": "2026-12-03T06:03:05.745Z"
     }
   ],
   "notifications": [

@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 
 import api from "../../services/api";
+import {
+  getOffenseClassification,
+  normalizeViolationStatus as normalizedStatus,
+} from "../../services/violationUtils";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 
 import "../security/ReportViolation.css";
@@ -30,6 +34,7 @@ function ViolationRecords() {
   const [loading, setLoading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [message, setMessage] = useState("");
+  const [mergeTargetId, setMergeTargetId] = useState("");
 
   const fetchViolations = async () => {
     try {
@@ -47,8 +52,6 @@ function ViolationRecords() {
   useEffect(() => {
     fetchViolations();
   }, []);
-
-  const normalizedStatus = (status) => (status || "pending").toLowerCase();
 
   const pendingCount = violations.filter(
     (item) => normalizedStatus(item.status) === "pending",
@@ -129,6 +132,73 @@ function ViolationRecords() {
     } catch (error) {
       console.error("Error updating violation:", error);
       setMessage("Unable to update the report. Please try again.");
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const mergeCandidates = selectedViolation
+    ? violations.filter(
+        (item) =>
+          String(item.id) !== String(selectedViolation.id) &&
+          (!item.duplicateOf ||
+            String(item.id) === String(selectedViolation.duplicateOf)),
+      )
+    : [];
+
+  const handleMerge = async () => {
+    if (!selectedViolation || processing) return;
+
+    const currentTarget = String(selectedViolation.duplicateOf || "");
+    const targetId = mergeTargetId;
+    if (targetId === currentTarget) return;
+
+    const target = targetId
+      ? mergeCandidates.find((item) => String(item.id) === targetId)
+      : null;
+    if (targetId && !target) {
+      setMessage("Select a valid primary report for this merge.");
+      return;
+    }
+
+    const confirmMessage = target
+      ? `Merge report ${selectedViolation.id} into ${target.id}? Both reports and their statuses will be preserved.`
+      : `Remove the merge link from report ${selectedViolation.id}?`;
+    if (!window.confirm(confirmMessage)) return;
+
+    try {
+      setProcessing(true);
+      setMessage("");
+
+      const response = await api.patch(
+        `/violations/${encodeURIComponent(selectedViolation.id)}`,
+        { duplicateOf: target ? target.id : null },
+      );
+      const updatedViolation = response.data;
+      if (
+        !updatedViolation ||
+        String(updatedViolation.id) !== String(selectedViolation.id)
+      ) {
+        throw new Error("Unexpected violation merge response.");
+      }
+
+      setViolations((previous) =>
+        previous.map((item) =>
+          String(item.id) === String(updatedViolation.id)
+            ? updatedViolation
+            : item,
+        ),
+      );
+      setSelectedViolation(updatedViolation);
+      setMergeTargetId(String(updatedViolation.duplicateOf || ""));
+      setMessage(
+        target
+          ? `Report ${updatedViolation.id} was merged into ${target.id}.`
+          : `The merge link for report ${updatedViolation.id} was removed.`,
+      );
+    } catch (error) {
+      console.error("Error merging violation reports:", error);
+      setMessage("Unable to merge reports. Please try again.");
     } finally {
       setProcessing(false);
     }
@@ -257,9 +327,9 @@ function ViolationRecords() {
                   <th>Violation Type</th>
                   <th>Assigned Slot</th>
                   <th>Detected Slot</th>
-                  <th>Severity</th>
                   <th>Date Reported</th>
                   <th>Status</th>
+                  <th>Offense</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -275,15 +345,6 @@ function ViolationRecords() {
                       </td>
                       <td>{violation.assignedSlot || "N/A"}</td>
                       <td>{violation.detectedSlot || "N/A"}</td>
-                      <td>
-                        <span
-                          className={`severity-label severity-${(
-                            violation.severity || "medium"
-                          ).toLowerCase()}`}
-                        >
-                          {violation.severity || "Medium"}
-                        </span>
-                      </td>
                       <td>{formatDate(violation.reportedAt)}</td>
                       <td>
                         <span
@@ -295,11 +356,34 @@ function ViolationRecords() {
                         </span>
                       </td>
                       <td>
+                        {(() => {
+                          const offense = getOffenseClassification(
+                            violation,
+                            violations,
+                          );
+                          const offenseClass = offense.isProvisional
+                            ? "offense-provisional"
+                            : offense.label === "Not counted"
+                              ? "offense-not-counted"
+                              : "offense-confirmed";
+                          return (
+                            <span
+                              className={`offense-label ${offenseClass}`}
+                            >
+                              {offense.label}
+                            </span>
+                          );
+                        })()}
+                      </td>
+                      <td>
                         <button
                           type="button"
                           className="view-violation-button"
                           onClick={() => {
                             setSelectedViolation(violation);
+                            setMergeTargetId(
+                              String(violation.duplicateOf || ""),
+                            );
                             setMessage("");
                           }}
                         >
@@ -359,6 +443,26 @@ function ViolationRecords() {
                 </span>
               </div>
 
+              {(() => {
+                const offense = getOffenseClassification(
+                  selectedViolation,
+                  violations,
+                );
+                const offenseClass = offense.isProvisional
+                  ? "offense-provisional"
+                  : offense.label === "Not counted"
+                    ? "offense-not-counted"
+                    : "offense-confirmed";
+                return (
+                  <div className="violation-detail-status">
+                    <span>Offense classification</span>
+                    <span className={`offense-label ${offenseClass}`}>
+                      {offense.label}
+                    </span>
+                  </div>
+                );
+              })()}
+
               <div className="violation-detail-grid">
                 <div className="violation-detail-item">
                   <CarFront size={18} />
@@ -412,13 +516,42 @@ function ViolationRecords() {
                   </div>
                 </div>
 
-                <div className="violation-detail-item">
-                  <AlertTriangle size={18} />
-                  <div>
-                    <span>Severity</span>
-                    <strong>{selectedViolation.severity || "Medium"}</strong>
-                  </div>
-                </div>
+                <section className="violation-merge-section">
+                  <h3>Merge Duplicate Reports</h3>
+                  <p>
+                    Link this report to a primary report when both describe the
+                    same incident. Report details and statuses remain unchanged.
+                  </p>
+                  <label htmlFor="mergeTargetId">Primary report</label>
+                  <select
+                    id="mergeTargetId"
+                    value={mergeTargetId}
+                    onChange={(event) => setMergeTargetId(event.target.value)}
+                    disabled={processing}
+                  >
+                    <option value="">No merge</option>
+                    {mergeCandidates.map((candidate) => (
+                      <option key={candidate.id} value={String(candidate.id)}>
+                        {candidate.id} · {candidate.plateNumber || "Unknown plate"}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="merge-violation-button"
+                    onClick={handleMerge}
+                    disabled={
+                      processing ||
+                      mergeTargetId === String(selectedViolation.duplicateOf || "")
+                    }
+                  >
+                    {processing
+                      ? "Saving..."
+                      : selectedViolation.duplicateOf && !mergeTargetId
+                        ? "Remove merge"
+                        : "Save merge"}
+                  </button>
+                </section>
               </div>
 
               <div className="violation-description-section">

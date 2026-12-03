@@ -5,7 +5,6 @@ import {
   CarFront,
   ParkingSquare,
   AlertTriangle,
-  ShieldCheck,
   Users,
   LogOut,
   X,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { logoutUser } from "../../services/authService";
+import logo from "../../assets/logo.png";
 import "./AdminSidebar.css";
 
 function AdminSidebar({ menuOpen = false, setMenuOpen = () => {} }) {
@@ -39,7 +39,7 @@ function AdminSidebar({ menuOpen = false, setMenuOpen = () => {} }) {
       >
         <div className="shared-admin-brand">
           <div className="shared-brand-icon">
-            <ShieldCheck size={27} />
+            <img src={logo} alt="" />
           </div>
 
           <div>

@@ -47,7 +47,8 @@
 }
 
 .scan-content {
-  max-width: 950px;
+  width: 100%;
+  min-width: 0;
 }
 
 .scan-search-card,

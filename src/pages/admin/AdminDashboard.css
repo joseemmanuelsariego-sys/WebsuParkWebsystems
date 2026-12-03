@@ -522,6 +522,67 @@
   font-size: 13px;
 }
 
+.renewal-request-list {
+  display: grid;
+  gap: 12px;
+}
+
+.renewal-request-item {
+  padding: 17px 19px;
+  background: #fff;
+  border: 1px solid #e8edf3;
+  border-left: 4px solid #d99025;
+  border-radius: 9px;
+}
+
+.renewal-request-item-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.renewal-request-item-heading h3 {
+  margin: 0 0 5px;
+  color: #183653;
+  font-size: 14px;
+}
+
+.renewal-request-item-heading p,
+.renewal-request-details,
+.renewal-request-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.renewal-request-pending {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #fff2df;
+  color: #a45b11;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.renewal-request-details {
+  margin-top: 11px;
+  color: #334155;
+}
+
+.renewal-request-note {
+  margin-top: 5px;
+}
+
+.renewal-request-item small {
+  display: block;
+  margin-top: 9px;
+  color: #8794a5;
+  font-size: 10px;
+}
+
 .admin-parking-summary {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -651,7 +712,6 @@
   background: #fafcff;
 }
 
-.admin-severity,
 .admin-status {
   display: inline-block;
   padding: 5px 9px;
@@ -659,21 +719,6 @@
   font-size: 10px;
   font-weight: 600;
   text-transform: capitalize;
-}
-
-.admin-severity.low {
-  background: #e8f6ed;
-  color: #27834f;
-}
-
-.admin-severity.medium {
-  background: #fff4df;
-  color: #b77b1d;
-}
-
-.admin-severity.high {
-  background: #ffebeb;
-  color: #c13c3c;
 }
 
 .admin-status.pending {

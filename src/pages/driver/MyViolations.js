@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
   AlertTriangle,
@@ -9,23 +9,83 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
+import {
+  normalizePlateNumber,
+  normalizeViolationStatus,
+} from "../../services/violationUtils";
 import "./MyViolations.css";
 
 function MyViolations() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const [violations, setViolations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchViolations = async () => {
+  const fetchViolations = useCallback(async () => {
+    if (authLoading) return;
+
     setLoading(true);
     setError("");
 
+    if (
+      !user ||
+      user.role !== "driver" ||
+      typeof user.name !== "string" ||
+      !user.name.trim()
+    ) {
+      setViolations([]);
+      setError("Sign in with a driver account to view violation records.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      const response = await api.get("/violations");
-      setViolations(response.data);
+      const [violationsResponse, vehiclesResponse] = await Promise.all([
+        api.get("/violations"),
+        api.get("/vehicles"),
+      ]);
+
+      if (
+        !Array.isArray(violationsResponse.data) ||
+        !Array.isArray(vehiclesResponse.data)
+      ) {
+        throw new Error("Unexpected violation response.");
+      }
+
+      const driverName = user.name.trim();
+      const driverVehicles = vehiclesResponse.data.filter(
+        (record) =>
+          typeof record.driverName === "string" &&
+          record.driverName.trim() === driverName,
+      );
+      const vehicleIds = new Set(
+        driverVehicles.map((record) => String(record.id)),
+      );
+      const plateNumbers = new Set(
+        driverVehicles.map((record) =>
+          normalizePlateNumber(record.plateNumber),
+        ),
+      );
+
+      const matchedViolations = violationsResponse.data.filter((violation) => {
+        const matchesVehicle =
+          violation.vehicleId != null &&
+          vehicleIds.has(String(violation.vehicleId));
+        const matchesPlate =
+          violation.plateNumber &&
+          plateNumbers.has(normalizePlateNumber(violation.plateNumber));
+        const matchesDriver =
+          typeof violation.driverName === "string" &&
+          violation.driverName.trim() === driverName;
+
+        return matchesVehicle || matchesPlate || matchesDriver;
+      });
+
+      setViolations(matchedViolations);
     } catch (err) {
       console.error("Unable to load violations:", err);
       setError(
@@ -34,17 +94,22 @@ function MyViolations() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authLoading, user]);
 
   useEffect(() => {
     fetchViolations();
-  }, []);
+  }, [fetchViolations]);
 
   const getStatusClass = (status) => {
-    const value = (status || "").toLowerCase().replace(/\s+/g, "-");
+    const value = normalizeViolationStatus(status);
 
-    if (value === "resolved") return "violation-resolved";
-    if (value === "under-review") return "violation-review";
+    if (["confirmed", "rejected", "resolved"].includes(value)) {
+      return "violation-resolved";
+    }
+
+    if (["under-review", "review"].includes(value)) {
+      return "violation-review";
+    }
 
     return "violation-pending";
   };
@@ -58,11 +123,13 @@ function MyViolations() {
   };
 
   const pendingCount = violations.filter(
-    (item) => item.status?.toLowerCase() === "pending",
+    (item) => normalizeViolationStatus(item.status) === "pending",
   ).length;
 
-  const resolvedCount = violations.filter(
-    (item) => item.status?.toLowerCase() === "resolved",
+  const resolvedCount = violations.filter((item) =>
+    ["confirmed", "rejected", "resolved"].includes(
+      normalizeViolationStatus(item.status),
+    ),
   ).length;
 
   return (
@@ -139,7 +206,7 @@ function MyViolations() {
             <span>{violations.length} records</span>
           </div>
 
-          {loading ? (
+          {loading || authLoading ? (
             <div className="violations-message">
               Loading violation records...
             </div>
@@ -165,7 +232,11 @@ function MyViolations() {
 
                     <div className="violation-type-info">
                       <span>{violation.id}</span>
-                      <h3>{violation.type || "Parking Violation"}</h3>
+                      <h3>
+                        {violation.violationType ||
+                          violation.type ||
+                          "Parking Violation"}
+                      </h3>
                     </div>
 
                     <span

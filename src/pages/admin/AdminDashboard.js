@@ -121,6 +121,10 @@ function AdminDashboard() {
     (item) => item.status?.toLowerCase() === "pending",
   ).length;
 
+  const pendingRenewalRequests = vehicles.filter(
+    (vehicle) => vehicle.renewalStatus === "Pending",
+  );
+
   const resolvedViolations = violations.filter(
     (item) =>
       item.status?.toLowerCase() === "resolved" ||
@@ -337,6 +341,69 @@ function AdminDashboard() {
                 </div>
               </div>
             </div>
+          </section>
+
+          <section className="admin-section renewal-requests-section">
+            <div className="admin-section-heading">
+              <div>
+                <h2>Pass Renewal Requests</h2>
+                <p>Driver requests waiting for pass review and update</p>
+              </div>
+              <NavLink to="/admin/vehicles" className="admin-view-link">
+                Review in Vehicle Database
+              </NavLink>
+            </div>
+
+            {loading ? (
+              <p className="admin-empty">Loading renewal requests...</p>
+            ) : pendingRenewalRequests.length > 0 ? (
+              <div className="renewal-request-list">
+                {pendingRenewalRequests.map((vehicle) => {
+                  const requestedDetails =
+                    vehicle.renewalRequest?.requestedDetails || {};
+
+                  return (
+                    <article
+                      className="renewal-request-item"
+                      key={vehicle.id}
+                    >
+                      <div className="renewal-request-item-heading">
+                        <div>
+                          <h3>{vehicle.driverName || "Driver"}</h3>
+                          <p>
+                            {vehicle.plateNumber || "No plate"} requested a pass
+                            renewal
+                          </p>
+                        </div>
+                        <span className="renewal-request-pending">Pending</span>
+                      </div>
+                      <p className="renewal-request-details">
+                        Requested vehicle:{" "}
+                        {requestedDetails.plateNumber ||
+                          vehicle.plateNumber ||
+                          "N/A"}{" "}
+                        ·{" "}
+                        {requestedDetails.vehicleType ||
+                          vehicle.vehicleType ||
+                          "N/A"}{" "}
+                        · {requestedDetails.color || vehicle.color || "N/A"}
+                      </p>
+                      {requestedDetails.renewalNotes && (
+                        <p className="renewal-request-note">
+                          Driver note: {requestedDetails.renewalNotes}
+                        </p>
+                      )}
+                      <small>
+                        Submitted{" "}
+                        {formatDate(vehicle.renewalRequest?.requestedAt)}
+                      </small>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="admin-empty">There are no pending renewal requests.</p>
+            )}
           </section>
 
           {/* CAMPUS MAP */}
@@ -835,7 +902,6 @@ function AdminDashboard() {
                     <th>Report ID</th>
                     <th>Plate Number</th>
                     <th>Violation Type</th>
-                    <th>Severity</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -847,15 +913,6 @@ function AdminDashboard() {
                       <td>{violation.plateNumber}</td>
                       <td>
                         {violation.violationType || violation.type || "N/A"}
-                      </td>
-                      <td>
-                        <span
-                          className={`admin-severity ${(
-                            violation.severity || "medium"
-                          ).toLowerCase()}`}
-                        >
-                          {violation.severity || "Medium"}
-                        </span>
                       </td>
                       <td>
                         <span
@@ -871,7 +928,7 @@ function AdminDashboard() {
 
                   {!loading && violations.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="admin-table-empty">
+                      <td colSpan="4" className="admin-table-empty">
                         No violation reports found.
                       </td>
                     </tr>

@@ -13,13 +13,28 @@
 /* SIDEBAR */
 
 .patrol-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
   width: 255px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #142b4a;
   color: white;
   display: flex;
   flex-direction: column;
   padding: 22px 16px;
+  flex-shrink: 0;
+}
+
+.patrol-brand,
+.patrol-profile,
+.patrol-navigation,
+.patrol-sidebar-bottom {
   flex-shrink: 0;
 }
 
@@ -34,11 +49,19 @@
 .patrol-brand-icon {
   width: 43px;
   height: 43px;
-  background: #285da8;
+  padding: 3px;
+  background: #fff;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.patrol-brand-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .patrol-brand h2 {
@@ -170,6 +193,7 @@
 .patrol-main {
   flex: 1;
   min-width: 0;
+  margin-left: 255px;
 }
 
 .patrol-topbar {
@@ -673,14 +697,9 @@
 
 @media (max-width: 750px) {
   .patrol-sidebar {
-    position: fixed;
-    top: 0;
     left: -270px;
     z-index: 1000;
     width: 255px;
-    height: 100vh;
-    min-height: 100vh;
-    overflow-y: auto;
     transition: left 0.25s ease;
   }
 
@@ -692,6 +711,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .patrol-main {
+    margin-left: 0;
   }
 
   .patrol-topbar {

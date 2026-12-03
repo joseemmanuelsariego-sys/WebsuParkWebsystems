@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
   CarFront,
@@ -11,24 +11,75 @@ import {
   Palette,
   Hash,
   ParkingCircle,
+  Pencil,
+  Save,
+  X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
 import "./MyVehicle.css";
 
 function MyVehicle() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [vehicle, setVehicle] = useState(null);
+  const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [formData, setFormData] = useState({
+    plateNumber: "",
+    vehicleType: "",
+    color: "",
+  });
 
-  const fetchVehicle = async () => {
+  const fetchVehicle = useCallback(async () => {
+    if (authLoading) return;
+
     setLoading(true);
     setError("");
+    setSuccess("");
+    setIsEditing(false);
+
+    if (
+      !user ||
+      user.role !== "driver" ||
+      typeof user.name !== "string" ||
+      !user.name.trim()
+    ) {
+      setVehicle(null);
+      setVehicles([]);
+      setError("Sign in with a driver account to view vehicle information.");
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await api.get("/vehicles");
-      setVehicle(response.data[0] || null);
+      if (!Array.isArray(response.data)) {
+        throw new Error("Unexpected vehicle response.");
+      }
+
+      const matches = response.data.filter(
+        (record) =>
+          typeof record.driverName === "string" &&
+          record.driverName.trim() === user.name.trim(),
+      );
+
+      setVehicles(response.data);
+      if (matches.length > 1) {
+        setVehicle(null);
+        setError(
+          "Multiple vehicle records match your profile. Please contact an administrator.",
+        );
+        return;
+      }
+
+      setVehicle(matches[0] || null);
     } catch (err) {
       console.error("Unable to load vehicle:", err);
       setError(
@@ -37,11 +88,86 @@ function MyVehicle() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authLoading, user]);
 
   useEffect(() => {
     fetchVehicle();
-  }, []);
+  }, [fetchVehicle]);
+
+  const beginEditing = () => {
+    setFormData({
+      plateNumber: vehicle.plateNumber || "",
+      vehicleType: vehicle.vehicleType || "",
+      color: vehicle.color || "",
+    });
+    setFormError("");
+    setSuccess("");
+    setIsEditing(true);
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setFormError("");
+    setSuccess("");
+
+    const updatedFields = {
+      plateNumber: formData.plateNumber.trim().toUpperCase(),
+      vehicleType: formData.vehicleType.trim(),
+      color: formData.color.trim(),
+    };
+
+    if (
+      !updatedFields.plateNumber ||
+      !updatedFields.vehicleType ||
+      !updatedFields.color
+    ) {
+      setFormError("Plate number, vehicle model, and color are required.");
+      return;
+    }
+
+    const normalizedPlate = updatedFields.plateNumber.replace(/[\s-]/g, "");
+    const duplicatePlate = vehicles.some(
+      (record) =>
+        String(record.id) !== String(vehicle.id) &&
+        typeof record.plateNumber === "string" &&
+        record.plateNumber.replace(/[\s-]/g, "").toUpperCase() ===
+          normalizedPlate,
+    );
+
+    if (duplicatePlate) {
+      setFormError("That plate number is already registered.");
+      return;
+    }
+
+    if (!window.confirm("Save these vehicle information changes?")) return;
+
+    setSaving(true);
+    try {
+      const response = await api.patch(
+        `/vehicles/${encodeURIComponent(vehicle.id)}`,
+        updatedFields,
+      );
+      if (!response.data || String(response.data.id) !== String(vehicle.id)) {
+        throw new Error("Unexpected vehicle update response.");
+      }
+
+      setVehicle(response.data);
+      setVehicles((currentVehicles) =>
+        currentVehicles.map((record) =>
+          String(record.id) === String(vehicle.id)
+            ? response.data
+            : record,
+        ),
+      );
+      setSuccess("Vehicle information updated successfully.");
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Unable to update vehicle:", err);
+      setFormError("Unable to save vehicle information. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="my-vehicle-page">
@@ -54,7 +180,7 @@ function MyVehicle() {
         <button
           className="vehicle-refresh"
           onClick={fetchVehicle}
-          disabled={loading}
+          disabled={loading || authLoading || saving}
         >
           <RefreshCw size={16} />
           Refresh
@@ -73,7 +199,7 @@ function MyVehicle() {
           </div>
         </div>
 
-        {loading ? (
+        {loading || authLoading ? (
           <div className="vehicle-message">Loading vehicle information...</div>
         ) : error ? (
           <div className="vehicle-error">
@@ -109,44 +235,152 @@ function MyVehicle() {
             </section>
 
             <section className="vehicle-details-section">
-              <div className="vehicle-section-heading">
-                <h2>Vehicle Information</h2>
-                <p>Your registered vehicle details</p>
+              <div className="vehicle-section-heading vehicle-section-heading-row">
+                <div>
+                  <h2>Vehicle Information</h2>
+                  <p>Your registered vehicle details</p>
+                </div>
+                {!isEditing && (
+                  <button
+                    className="vehicle-edit-button"
+                    type="button"
+                    onClick={beginEditing}
+                  >
+                    <Pencil size={16} />
+                    Edit details
+                  </button>
+                )}
               </div>
 
-              <div className="vehicle-info-grid">
-                <div className="vehicle-info-card">
-                  <User size={20} />
-                  <div>
-                    <span>Registered Driver</span>
-                    <strong>{vehicle.driverName}</strong>
-                  </div>
+              {success && (
+                <div className="vehicle-success" role="status">
+                  <CheckCircle size={17} />
+                  {success}
                 </div>
+              )}
 
-                <div className="vehicle-info-card">
-                  <CarFront size={20} />
-                  <div>
-                    <span>Vehicle Model</span>
-                    <strong>{vehicle.vehicleType}</strong>
-                  </div>
-                </div>
+              {isEditing ? (
+                <form className="vehicle-edit-form" onSubmit={handleSave}>
+                  <div className="vehicle-info-grid">
+                    <label className="vehicle-edit-field">
+                      Plate Number
+                      <input
+                        type="text"
+                        value={formData.plateNumber}
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            plateNumber: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </label>
 
-                <div className="vehicle-info-card">
-                  <Palette size={20} />
-                  <div>
-                    <span>Vehicle Color</span>
-                    <strong>{vehicle.color}</strong>
-                  </div>
-                </div>
+                    <label className="vehicle-edit-field">
+                      Vehicle Model
+                      <input
+                        type="text"
+                        value={formData.vehicleType}
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            vehicleType: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </label>
 
-                <div className="vehicle-info-card">
-                  <Hash size={20} />
-                  <div>
-                    <span>Plate Number</span>
-                    <strong>{vehicle.plateNumber}</strong>
+                    <label className="vehicle-edit-field">
+                      Vehicle Color
+                      <input
+                        type="text"
+                        value={formData.color}
+                        onChange={(event) =>
+                          setFormData((current) => ({
+                            ...current,
+                            color: event.target.value,
+                          }))
+                        }
+                        required
+                      />
+                    </label>
+
+                    <div className="vehicle-info-card">
+                      <User size={20} />
+                      <div>
+                        <span>Registered Driver</span>
+                        <strong>{vehicle.driverName}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {formError && (
+                    <div className="vehicle-form-error" role="alert">
+                      <AlertCircle size={17} />
+                      {formError}
+                    </div>
+                  )}
+
+                  <div className="vehicle-edit-actions">
+                    <button
+                      className="vehicle-cancel-button"
+                      type="button"
+                      onClick={() => {
+                        setIsEditing(false);
+                        setFormError("");
+                      }}
+                      disabled={saving}
+                    >
+                      <X size={16} />
+                      Cancel
+                    </button>
+                    <button
+                      className="vehicle-save-button"
+                      type="submit"
+                      disabled={saving}
+                    >
+                      <Save size={16} />
+                      {saving ? "Saving..." : "Save changes"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="vehicle-info-grid">
+                  <div className="vehicle-info-card">
+                    <User size={20} />
+                    <div>
+                      <span>Registered Driver</span>
+                      <strong>{vehicle.driverName}</strong>
+                    </div>
+                  </div>
+
+                  <div className="vehicle-info-card">
+                    <CarFront size={20} />
+                    <div>
+                      <span>Vehicle Model</span>
+                      <strong>{vehicle.vehicleType}</strong>
+                    </div>
+                  </div>
+
+                  <div className="vehicle-info-card">
+                    <Palette size={20} />
+                    <div>
+                      <span>Vehicle Color</span>
+                      <strong>{vehicle.color}</strong>
+                    </div>
+                  </div>
+
+                  <div className="vehicle-info-card">
+                    <Hash size={20} />
+                    <div>
+                      <span>Plate Number</span>
+                      <strong>{vehicle.plateNumber}</strong>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </section>
 
             <section className="vehicle-pass-section">
@@ -218,9 +452,9 @@ function MyVehicle() {
             <div className="vehicle-notice">
               <AlertCircle size={19} />
               <p>
-                This page displays sample vehicle records from the WEBSUPARK
-                database. Changes to vehicle registration must be handled by
-                authorized personnel.
+                You can update your plate number, vehicle model, and color.
+                Driver identity, registration status, pass details, and parking
+                assignments are managed by administrators.
               </p>
             </div>
           </>

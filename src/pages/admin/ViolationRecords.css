@@ -273,7 +273,7 @@
 
 .violation-table {
   width: 100%;
-  min-width: 1050px;
+  min-width: 1180px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -306,32 +306,30 @@
   border-bottom: none;
 }
 
-/* =========================================
-   SEVERITY LABELS
-========================================= */
-
-.severity-label {
+.offense-label {
   display: inline-block;
-  padding: 6px 10px;
+  max-width: 190px;
+  padding: 6px 9px;
   border-radius: 20px;
   font-size: 11px;
   font-weight: 600;
-  text-transform: capitalize;
+  line-height: 1.35;
+  white-space: normal;
 }
 
-.severity-low {
+.offense-confirmed {
   background: #e8f5ed;
   color: #23834d;
 }
 
-.severity-medium {
+.offense-provisional {
   background: #fff4dc;
   color: #b77916;
 }
 
-.severity-high {
-  background: #ffebeb;
-  color: #d13d3d;
+.offense-not-counted {
+  background: #f0f2f5;
+  color: #657487;
 }
 
 /* =========================================
@@ -558,6 +556,67 @@
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.violation-merge-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 17px;
+  background: #f8fafd;
+  border: 1px solid #edf1f5;
+  border-radius: 8px;
+}
+
+.violation-merge-section h3 {
+  color: #173858;
+  font-size: 14px;
+}
+
+.violation-merge-section p {
+  color: #52677d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.violation-merge-section label {
+  color: #60758d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.violation-merge-section select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dce4ee;
+  border-radius: 7px;
+  background: white;
+  color: #263b50;
+  font-size: 12px;
+}
+
+.merge-violation-button {
+  align-self: flex-end;
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 7px;
+  background: #2563b8;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.merge-violation-button:hover:not(:disabled) {
+  background: #194fa8;
+}
+
+.merge-violation-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* =========================================

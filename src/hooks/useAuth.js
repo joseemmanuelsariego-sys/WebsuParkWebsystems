@@ -10,6 +10,7 @@ function useAuth() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        setLoading(true);
         try {
           const userDoc = await getDoc(doc(db, "users", firebaseUser.uid));
 

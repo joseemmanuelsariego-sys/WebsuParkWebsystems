@@ -19,6 +19,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../services/authService";
 import api from "../../services/api";
+import logo from "../../assets/logo.png";
 import "./PatrolDashboard.css";
 
 function PatrolDashboard() {
@@ -260,11 +261,6 @@ function PatrolDashboard() {
     (item) => item.status?.toLowerCase() === "active",
   ).length;
 
-  const totalSpaces = parkingAreas.reduce(
-    (sum, area) => sum + Number(area.totalSpaces || 0),
-    0,
-  );
-
   const occupiedSpaces = parkingAreas.reduce(
     (sum, area) => sum + Number(area.occupiedSpaces || 0),
     0,
@@ -285,7 +281,7 @@ function PatrolDashboard() {
       <aside className={`patrol-sidebar ${menuOpen ? "show-sidebar" : ""}`}>
         <div className="patrol-brand">
           <div className="patrol-brand-icon">
-            <ShieldCheck size={25} />
+            <img src={logo} alt="" />
           </div>
 
           <div>

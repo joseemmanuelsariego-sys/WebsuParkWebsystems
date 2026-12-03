@@ -29,7 +29,8 @@
 }
 
 .report-container {
-  max-width: 850px;
+  width: 100%;
+  min-width: 0;
 }
 
 .report-card {
@@ -122,6 +123,18 @@
   border: 1px solid #d2e0ff;
   color: #2855a5;
   font-size: 14px;
+}
+
+.report-message-success {
+  background: #e9f9ef;
+  border-color: #c9efd7;
+  color: #16834b;
+}
+
+.report-message-error {
+  background: #fff0f0;
+  border-color: #ffd5d5;
+  color: #c62828;
 }
 
 .submit-report-button {

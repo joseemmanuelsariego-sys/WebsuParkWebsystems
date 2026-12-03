@@ -16,11 +16,14 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../../services/authService";
+import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
+import logo from "../../assets/logo.png";
 import "./DriverDashboard.css";
 
 function DriverDashboard() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const [vehicle, setVehicle] = useState(null);
   const [parking, setParking] = useState([]);
@@ -29,6 +32,12 @@ function DriverDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
+
+    let active = true;
+    setLoading(true);
+    setVehicle(null);
+
     const fetchDashboardData = async () => {
       try {
         const [vehiclesRes, parkingRes, notificationsRes] = await Promise.all([
@@ -37,18 +46,42 @@ function DriverDashboard() {
           api.get("/notifications"),
         ]);
 
-        setVehicle(vehiclesRes.data[0] || null);
-        setParking(parkingRes.data);
-        setNotifications(notificationsRes.data.slice(0, 3));
+        if (!Array.isArray(vehiclesRes.data)) {
+          throw new Error("Unexpected vehicle response.");
+        }
+
+        const driverName =
+          user?.role === "driver" && typeof user.name === "string"
+            ? user.name.trim()
+            : "";
+        const matchingVehicles = driverName
+          ? vehiclesRes.data.filter(
+              (record) =>
+                typeof record.driverName === "string" &&
+                record.driverName.trim() === driverName,
+            )
+          : [];
+
+        if (active) {
+          setVehicle(
+            matchingVehicles.length === 1 ? matchingVehicles[0] : null,
+          );
+          setParking(parkingRes.data);
+          setNotifications(notificationsRes.data.slice(0, 3));
+        }
       } catch (error) {
         console.error("Unable to load dashboard data:", error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchDashboardData();
-  }, []);
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const handleLogout = async () => {
     try {
@@ -69,7 +102,7 @@ function DriverDashboard() {
       <aside className={`driver-sidebar ${menuOpen ? "open" : ""}`}>
         <div className="driver-brand">
           <div className="brand-icon">
-            <ParkingCircle size={25} />
+            <img src={logo} alt="" />
           </div>
           <div>
             <h2>WEBSUPARK</h2>
@@ -133,7 +166,7 @@ function DriverDashboard() {
           <div className="sidebar-user">
             <UserCircle size={35} />
             <div>
-              <strong>Driver Account</strong>
+              <strong>{user?.name || "Driver Account"}</strong>
               <span>Registered Driver</span>
             </div>
           </div>
@@ -165,7 +198,7 @@ function DriverDashboard() {
               <UserCircle size={25} />
             </div>
             <div>
-              <strong>Driver</strong>
+              <strong>{user?.name || "Driver"}</strong>
               <span>Driver Account</span>
             </div>
           </div>
@@ -175,7 +208,7 @@ function DriverDashboard() {
           <div className="welcome-banner">
             <div>
               <span className="welcome-tag">DRIVER PORTAL</span>
-              <h1>Welcome back, Driver!</h1>
+              <h1>Welcome back, {user?.name || "Driver"}!</h1>
               <p>
                 Keep track of your vehicle, parking assignment, and pass status.
               </p>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ParkingCircle,
   MapPin,
@@ -9,11 +9,13 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth";
 import api from "../../services/api";
 import "./ParkingAssignment.css";
 
 function ParkingAssignment() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const [vehicle, setVehicle] = useState(null);
   const [parkingAreas, setParkingAreas] = useState([]);
@@ -21,9 +23,25 @@ function ParkingAssignment() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchParkingData = async () => {
+  const fetchParkingData = useCallback(async () => {
+    if (authLoading) return;
+
     setLoading(true);
     setError("");
+
+    if (
+      !user ||
+      user.role !== "driver" ||
+      typeof user.name !== "string" ||
+      !user.name.trim()
+    ) {
+      setVehicle(null);
+      setParkingAreas([]);
+      setParkingSlots([]);
+      setError("Sign in with a driver account to view parking information.");
+      setLoading(false);
+      return;
+    }
 
     try {
       const [vehiclesRes, areasRes, slotsRes] = await Promise.all([
@@ -32,9 +50,32 @@ function ParkingAssignment() {
         api.get("/parkingSlots"),
       ]);
 
-      setVehicle(vehiclesRes.data[0] || null);
+      if (
+        !Array.isArray(vehiclesRes.data) ||
+        !Array.isArray(areasRes.data) ||
+        !Array.isArray(slotsRes.data)
+      ) {
+        throw new Error("Unexpected parking assignment response.");
+      }
+
+      const matches = vehiclesRes.data.filter(
+        (record) =>
+          typeof record.driverName === "string" &&
+          record.driverName.trim() === user.name.trim(),
+      );
+
       setParkingAreas(areasRes.data);
       setParkingSlots(slotsRes.data);
+
+      if (matches.length > 1) {
+        setVehicle(null);
+        setError(
+          "Multiple vehicle records match your profile. Please contact an administrator.",
+        );
+        return;
+      }
+
+      setVehicle(matches[0] || null);
     } catch (err) {
       console.error("Unable to load parking assignment:", err);
       setError(
@@ -43,11 +84,11 @@ function ParkingAssignment() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authLoading, user]);
 
   useEffect(() => {
     fetchParkingData();
-  }, []);
+  }, [fetchParkingData]);
 
   const totalAvailable = parkingAreas.reduce(
     (total, area) => total + Number(area.availableSpaces || 0),
@@ -88,7 +129,7 @@ function ParkingAssignment() {
           </div>
         </div>
 
-        {loading ? (
+        {loading || authLoading ? (
           <div className="assignment-message">
             Loading parking information...
           </div>
